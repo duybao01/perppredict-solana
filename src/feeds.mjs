@@ -48,16 +48,22 @@ async function fetchJson(url, opts = {}, ttlMs = 30_000) {
   return data;
 }
 
+let lastGoodJupiter = null;
+
 async function solanaRpc(method, params, env = {}) {
-  const urls = [env.SOLANA_MAINNET_RPC || "https://solana-rpc.publicnode.com", SOLANA_MAINNET_FALLBACK];
+  const urls = [
+    env.SOLANA_MAINNET_RPC || "https://solana-rpc.publicnode.com",
+    "https://solana-mainnet.rpc.extrnode.com",
+    SOLANA_MAINNET_FALLBACK,
+  ];
   let lastErr;
   for (const url of urls) {
     try {
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "User-Agent": UA },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(7_000),
       });
       if (!res.ok) throw new Error(`Solana RPC HTTP ${res.status}`);
       const d = await res.json();
@@ -194,13 +200,36 @@ export async function fetchJupiterPerpsOnChain(perpMarkets = [], env = {}) {
   const solPx = perpMarkets.find((m) => m.symbol === "SOL")?.markPriceUsd || 0;
   const ethPx = perpMarkets.find((m) => m.symbol === "ETH")?.markPriceUsd || 0;
 
+  const cached = getCached("jupiter-onchain-tvl");
+  if (cached) return cached;
+
   const keys = [
     JUPITER_ONCHAIN_ACCOUNTS.jlpMint,
     JUPITER_ONCHAIN_ACCOUNTS.solVault,
     JUPITER_ONCHAIN_ACCOUNTS.ethVault,
     JUPITER_ONCHAIN_ACCOUNTS.usdcVault,
   ];
-  const res = await solanaRpc("getMultipleAccounts", [keys, { encoding: "jsonParsed" }], env);
+  let res;
+  try {
+    res = await solanaRpc("getMultipleAccounts", [keys, { encoding: "jsonParsed" }], env);
+  } catch (err) {
+    if (lastGoodJupiter) return { ...lastGoodJupiter, stale: true, rpcNote: err.message };
+    // Fallback gracefully: read single lightweight getTokenAccountBalance calls or return degraded metadata without crashing /api/snapshot!
+    return {
+      checkedAt: new Date().toISOString(),
+      programId: JUPITER_PERPS_PROGRAM,
+      slot: null,
+      jlpSupply: 0,
+      trackedVaultTvlUsd: 0,
+      degraded: true,
+      rpcError: err.message,
+      vaults: [
+        { asset: "SOL", account: JUPITER_ONCHAIN_ACCOUNTS.solVault, amount: 0, priceUsd: solPx, valueUsd: 0 },
+        { asset: "ETH", account: JUPITER_ONCHAIN_ACCOUNTS.ethVault, amount: 0, priceUsd: ethPx, valueUsd: 0 },
+        { asset: "USDC", account: JUPITER_ONCHAIN_ACCOUNTS.usdcVault, amount: 0, priceUsd: 1, valueUsd: 0 },
+      ],
+    };
+  }
   const vals = res?.value || [];
 
   const jlpSupplyRaw = Number(vals[0]?.data?.parsed?.info?.supply || 0);
@@ -216,7 +245,7 @@ export async function fetchJupiterPerpsOnChain(perpMarkets = [], env = {}) {
   const usdcUsd = Number(usdcAmt.toFixed(0));
   const trackedVaultTvlUsd = solUsd + ethUsd + usdcUsd;
 
-  return {
+  const out = {
     checkedAt: new Date().toISOString(),
     programId: JUPITER_PERPS_PROGRAM,
     slot: res?.context?.slot ?? null,
@@ -228,6 +257,9 @@ export async function fetchJupiterPerpsOnChain(perpMarkets = [], env = {}) {
       { asset: "USDC", account: JUPITER_ONCHAIN_ACCOUNTS.usdcVault, amount: Number(usdcAmt.toFixed(2)), priceUsd: 1, valueUsd: usdcUsd },
     ],
   };
+  setCached("jupiter-onchain-tvl", out, 180_000);
+  lastGoodJupiter = out;
+  return out;
 }
 
 /**

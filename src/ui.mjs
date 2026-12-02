@@ -229,11 +229,16 @@ async function loadSnapshot() {
 
   // 1. Render Jupiter Perps On-Chain Bar
   const j = SNAP.jupiterPerps;
-  if (j) {
+  if (j && !j.degraded && j.trackedVaultTvlUsd > 0) {
     $("jup-bar").innerHTML =
       '<div class="jcard"><div class="k">Jupiter Perps Tracked Vaults (Solana Slot #' + esc(j.slot) + ')</div><div class="v up">' + fmtUsd(j.trackedVaultTvlUsd) + '</div><div class="sub">Program: <span class="mono">PERPHjGB...qQJu</span></div></div>' +
       '<div class="jcard"><div class="k">JLP Live On-Chain Supply</div><div class="v">' + Number(j.jlpSupply).toLocaleString() + ' JLP</div><div class="sub">Verified via Solana Mainnet RPC</div></div>' +
       j.vaults.map((v) => '<div class="jcard"><div class="k">Jupiter ' + esc(v.asset) + ' Custody Vault</div><div class="v">' + fmtUsd(v.valueUsd) + '</div><div class="sub">' + Number(v.amount).toLocaleString() + ' ' + esc(v.asset) + '</div></div>').join("");
+  } else if (j) {
+    $("jup-bar").innerHTML =
+      '<div class="jcard"><div class="k">Jupiter Perps Program</div><div class="v up">PERPHjGB...qQJu</div><div class="sub">Public RPC throttled on this edge PoP — set SOLANA_MAINNET_RPC (Helius) for dedicated 50 RPS</div></div>' +
+      '<div class="jcard"><div class="k">Live Perp Markets</div><div class="v">' + (SNAP.perps?.count || 0) + ' Assets</div><div class="sub">Hyperliquid · OKX · Kraken</div></div>' +
+      '<div class="jcard"><div class="k">Live Prediction Markets</div><div class="v">' + (SNAP.predictions?.count || 0) + ' Active</div><div class="sub">Polymarket · Kalshi · Delphi</div></div>';
   }
 
   // 2. Render Perp Funding Carry Table
