@@ -1,8 +1,9 @@
-# PerpPredict Edge v2.0 — Solana Perps × Prediction Markets Hedge & Dynamic pm-AMM Terminal
+# PerpPredict Edge v3.0 — Solana Perps × Prediction Markets Hedge & Dynamic pm-AMM Terminal
 
 > **Solana Foundation Hackathon: Perps & Prediction Markets (Main Track + `$PREDICT Spark` pm-AMM Integration)**
 >
 > **Live Quant Terminal:** https://perppredict-solana.tranduybaocloud2026.workers.dev
+> **Solana Anchor Reference Program:** [`programs/pm-amm-hedge/src/lib.rs`](programs/pm-amm-hedge/src/lib.rs) (`initialize_pm_amm_pool` + `commit_event_hedge` PDAs)
 > **Demo Video (2:00 1080p):** https://youtu.be/VlnJ9KD0lhg
 > **MCP Server Endpoint:** `https://perppredict-solana.tranduybaocloud2026.workers.dev/mcp`
 > **Solana Actions Manifest:** `https://perppredict-solana.tranduybaocloud2026.workers.dev/actions.json`
