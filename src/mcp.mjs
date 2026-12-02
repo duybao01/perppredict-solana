@@ -1,11 +1,13 @@
 /**
- * Remote MCP JSON-RPC 2.0 Server (2024-11-05) for PerpPredict Edge.
+ * Remote MCP JSON-RPC 2.0 Server (2024-11-05) for PerpPredict Edge v2.0.
  * Lets Solana AI trading agents query live Jupiter Perps on-chain vault TVL,
- * cross-venue perp funding carry, live prediction market odds, and optimal event-hedge plans.
+ * cross-venue perp funding carry, live prediction market odds, optimal event-hedge plans,
+ * and Dynamic Paradigm pm-AMM slippage / LVR pricing.
  */
 
 import { fetchPerpMarketsLive, fetchJupiterPerpsOnChain, fetchPredictionMarketsLive } from "./feeds.mjs";
 import { computePerpEventHedge, detectCrossVenuePredictionSpreads } from "./hedge-engine.mjs";
+import { simulatePmAmmTrade, runEventHedgeBacktest } from "./pm-amm.mjs";
 
 export const MCP_PROTOCOL_VERSION = "2024-11-05";
 
@@ -53,6 +55,21 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "simulate_pm_amm_trade",
+    description:
+      "Simulates a binary outcome trade on Paradigm's Dynamic Gaussian pm-AMM (uniform LVR) vs CPMM and LMSR, returning execution price, slippage savings (bps), and LVR metrics.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        initialYesProb: { type: "number", default: 0.45 },
+        buySide: { type: "string", enum: ["YES", "NO"], default: "YES" },
+        orderUsd: { type: "number", default: 2500 },
+        liquidityL0: { type: "number", default: 25000 },
+        hoursToExpiry: { type: "number", default: 72 },
+      },
+    },
+  },
 ];
 
 export async function handleMcpRequest(body, env = {}) {
@@ -67,7 +84,7 @@ export async function handleMcpRequest(body, env = {}) {
       result: {
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: "perppredict-edge-mcp", version: "1.0.0" },
+        serverInfo: { name: "perppredict-edge-mcp", version: "2.0.0" },
       },
     };
   }
@@ -107,6 +124,11 @@ export async function handleMcpRequest(body, env = {}) {
           eventDays: args.eventDays ?? 3,
           hedgeCoveragePct: args.hedgeCoveragePct ?? 80,
         });
+      } else if (name === "simulate_pm_amm_trade") {
+        data = {
+          pmAmmQuote: simulatePmAmmTrade(args),
+          backtestSummary: runEventHedgeBacktest({ eventYesProb: args.initialYesProb ?? 0.45 }),
+        };
       } else {
         return { jsonrpc: "2.0", id, error: { code: -32601, message: `Unknown tool: ${name}` } };
       }

@@ -1,11 +1,13 @@
 /**
- * PerpPredict Edge — Cloudflare Worker Entrypoint.
+ * PerpPredict Edge v2.0 — Cloudflare Worker Entrypoint.
  * Live Solana Perps (Jupiter Mainnet RPC + Multi-Venue Funding) x Prediction Markets (Polymarket + Kalshi + Delphi)
- * + Executable Solana Actions / Blinks v2.1.3 + Remote MCP Server (/mcp).
+ * + Dynamic Paradigm pm-AMM Pricing & LVR Engine + 30-Catalyst Backtester
+ * + Executable Solana Actions / Blinks v2.1.3 + Live Phantom/Solflare Wallet Sign & Send + Remote MCP Server (/mcp).
  */
 
 import { fetchPerpMarketsLive, fetchJupiterPerpsOnChain, fetchPredictionMarketsLive } from "./feeds.mjs";
 import { computePerpEventHedge, detectCrossVenuePredictionSpreads } from "./hedge-engine.mjs";
+import { simulatePmAmmTrade, runEventHedgeBacktest } from "./pm-amm.mjs";
 import { buildDevnetHedgeIntentTx, isValidSolanaAddress } from "./solana-blink.mjs";
 import { MCP_PROTOCOL_VERSION, MCP_TOOLS, handleMcpRequest } from "./mcp.mjs";
 import { renderTerminalHtml } from "./ui.mjs";
@@ -54,8 +56,10 @@ export default {
         return json({
           ok: true,
           service: "perppredict-solana",
+          version: "2.0.0",
           mcpProtocol: MCP_PROTOCOL_VERSION,
           toolsCount: MCP_TOOLS.length,
+          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-wallet-connect"],
           ts: new Date().toISOString(),
         });
       }
@@ -76,7 +80,7 @@ export default {
       if (path === "/.well-known/mcp/server-card.json") {
         return json({
           name: "PerpPredict Edge MCP Server",
-          version: "1.0.0",
+          version: "2.0.0",
           protocolVersion: MCP_PROTOCOL_VERSION,
           endpoint: `${origin}/mcp`,
           transport: "http-jsonrpc",
@@ -86,7 +90,7 @@ export default {
 
       if (path === "/mcp") {
         if (request.method === "GET") {
-          return json({ server: "perppredict-edge-mcp", protocolVersion: MCP_PROTOCOL_VERSION, tools: MCP_TOOLS });
+          return json({ server: "perppredict-edge-mcp", version: "2.0.0", protocolVersion: MCP_PROTOCOL_VERSION, tools: MCP_TOOLS });
         }
         if (request.method === "POST") {
           const body = await request.json().catch(() => null);
@@ -103,6 +107,7 @@ export default {
         const jupiterPerps = await fetchJupiterPerpsOnChain(perps.markets, env);
         const crossVenueSpreads = detectCrossVenuePredictionSpreads(predictions.markets);
         return json({
+          version: "2.0.0",
           checkedAt: new Date().toISOString(),
           jupiterPerps,
           perps,
@@ -119,6 +124,32 @@ export default {
       if (path === "/api/predictions" && request.method === "GET") {
         const predictions = await fetchPredictionMarketsLive(12);
         return json({ ...predictions, crossVenueSpreads: detectCrossVenuePredictionSpreads(predictions.markets) });
+      }
+
+      if (path === "/api/pm-amm" && request.method === "GET") {
+        return json(
+          simulatePmAmmTrade({
+            initialYesProb: Number(url.searchParams.get("initialYesProb") || 0.45),
+            buySide: url.searchParams.get("buySide") || "YES",
+            orderUsd: Number(url.searchParams.get("orderUsd") || 2500),
+            liquidityL0: Number(url.searchParams.get("liquidityL0") || 25000),
+            hoursToExpiry: Number(url.searchParams.get("hoursToExpiry") || 72),
+            feeBps: Number(url.searchParams.get("feeBps") || 30),
+          })
+        );
+      }
+
+      if (path === "/api/backtest" && request.method === "GET") {
+        return json(
+          runEventHedgeBacktest({
+            symbol: String(url.searchParams.get("symbol") || "SOL").toUpperCase(),
+            collateralUsd: Number(url.searchParams.get("collateralUsd") || 1000),
+            leverage: Number(url.searchParams.get("leverage") || 6),
+            fundingAprPct: Number(url.searchParams.get("fundingAprPct") || 10),
+            eventYesProb: Number(url.searchParams.get("eventYesProb") || 0.42),
+            hedgeCoveragePct: Number(url.searchParams.get("hedgeCoveragePct") || 80),
+          })
+        );
       }
 
       if (path === "/api/hedge" && request.method === "GET") {
@@ -139,9 +170,17 @@ export default {
           eventDays: Number(url.searchParams.get("eventDays") || 3),
           hedgeCoveragePct: Number(url.searchParams.get("hedgeCoveragePct") || 80),
         });
+        const pmAmmExecution = simulatePmAmmTrade({
+          initialYesProb: plan.catalyst.eventYesProb,
+          buySide: plan.hedgePlan.buyOutcome,
+          orderUsd: plan.hedgePlan.hedgeCostUsd,
+          liquidityL0: 25000,
+          hoursToExpiry: plan.perp.eventDays * 24,
+        });
         const actionUrl = `${origin}/api/actions/hedge?symbol=${encodeURIComponent(sym)}&side=${encodeURIComponent(plan.perp.side)}&collateralUsd=${plan.perp.collateralUsd}&leverage=${plan.perp.leverage}&eventYesProb=${plan.catalyst.eventYesProb}`;
         return json({
           ...plan,
+          pmAmmExecution: pmAmmExecution.pmAmm,
           solanaBlink: {
             actionUrl,
             dialToPreview: `https://dial.to/?action=solana-action:${encodeURIComponent(actionUrl)}`,
@@ -191,7 +230,7 @@ export default {
           if (!isValidSolanaAddress(account)) {
             return json({ message: "Invalid Solana account in POST body" }, 400, ACTIONS_HEADERS);
           }
-          const memoText = `PERPPREDICT_HEDGE_V1|${plan.perp.side}_${sym}_${plan.perp.leverage}x|liq=${plan.perp.liquidationPriceUsd}|buy=${plan.hedgePlan.hedgeShares}_${plan.hedgePlan.buyOutcome}|costUsd=${plan.hedgePlan.hedgeCostUsd}|rec=${plan.hedgePlan.recommendation}`;
+          const memoText = `PERPPREDICT_HEDGE_V2|${plan.perp.side}_${sym}_${plan.perp.leverage}x|liq=${plan.perp.liquidationPriceUsd}|buy=${plan.hedgePlan.hedgeShares}_${plan.hedgePlan.buyOutcome}|costUsd=${plan.hedgePlan.hedgeCostUsd}|rec=${plan.hedgePlan.recommendation}`;
           const built = await buildDevnetHedgeIntentTx({ feePayerBase58: account, memoText, simulate: false, env });
           return json(
             {
@@ -217,7 +256,7 @@ export default {
           fundingAprPct: mkt?.venues?.[0]?.aprPct ?? 10,
           eventYesProb: Number(url.searchParams.get("eventYesProb") || 0.42),
         });
-        const memoText = `PERPPREDICT_HEDGE_V1|${plan.perp.side}_${sym}_${plan.perp.leverage}x|liq=${plan.perp.liquidationPriceUsd}|buy=${plan.hedgePlan.hedgeShares}_${plan.hedgePlan.buyOutcome}|costUsd=${plan.hedgePlan.hedgeCostUsd}`;
+        const memoText = `PERPPREDICT_HEDGE_V2|${plan.perp.side}_${sym}_${plan.perp.leverage}x|liq=${plan.perp.liquidationPriceUsd}|buy=${plan.hedgePlan.hedgeShares}_${plan.hedgePlan.buyOutcome}|costUsd=${plan.hedgePlan.hedgeCostUsd}`;
         const built = await buildDevnetHedgeIntentTx({
           feePayerBase58: SAMPLE_SIM_SIGNER,
           memoText,
