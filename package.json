@@ -1,0 +1,22 @@
+{
+  "name": "perppredict-solana",
+  "version": "1.0.0",
+  "description": "Solana Perps x Prediction Markets Cross-Venue Risk, Funding Carry & Event-Hedge Terminal with Live Jupiter Perps On-Chain Vault Telemetry, Solana Blinks, and MCP Server.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "keywords": [
+    "solana",
+    "perpetuals",
+    "prediction-markets",
+    "jupiter-perps",
+    "polymarket",
+    "kalshi",
+    "blinks",
+    "mcp"
+  ],
+  "license": "MIT"
+}
