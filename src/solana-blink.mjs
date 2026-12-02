@@ -5,6 +5,7 @@
  */
 
 export const SPL_MEMO_PROGRAM_V2 = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+export const SOLANA_BLINK_RPC = "https://solana-rpc.publicnode.com";
 export const SOLANA_DEVNET_RPC = "https://api.devnet.solana.com";
 
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -96,16 +97,29 @@ export function buildUnsignedMemoTransaction({ feePayerBase58, recentBlockhashBa
 }
 
 export async function buildDevnetHedgeIntentTx({ feePayerBase58, memoText, simulate = false, env = {} }) {
-  const rpcUrl = env.SOLANA_DEVNET_RPC || SOLANA_DEVNET_RPC;
-  const bhRes = await fetch(rpcUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestBlockhash", params: [{ commitment: "finalized" }] }),
-    signal: AbortSignal.timeout(8_000),
-  }).then((r) => r.json());
-
-  const recentBlockhash = bhRes?.result?.value?.blockhash;
-  if (!recentBlockhash) throw new Error("Failed to fetch Solana Devnet recent blockhash");
+  const endpoints = [env.SOLANA_MAINNET_RPC || SOLANA_BLINK_RPC, env.SOLANA_DEVNET_RPC || SOLANA_DEVNET_RPC];
+  let rpcUrl = endpoints[0];
+  let recentBlockhash = null;
+  for (const u of endpoints) {
+    try {
+      const r = await fetch(u, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestBlockhash", params: [{ commitment: "finalized" }] }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d?.result?.value?.blockhash) {
+        rpcUrl = u;
+        recentBlockhash = d.result.value.blockhash;
+        break;
+      }
+    } catch {
+      // try fallback
+    }
+  }
+  if (!recentBlockhash) throw new Error("Failed to fetch Solana recent blockhash");
 
   const tx = buildUnsignedMemoTransaction({
     feePayerBase58,
@@ -134,7 +148,7 @@ export async function buildDevnetHedgeIntentTx({ feePayerBase58, memoText, simul
   }
 
   return {
-    network: "solana-devnet",
+    network: rpcUrl.includes("devnet") ? "solana-devnet" : "solana-mainnet-beta",
     recentBlockhash,
     ...tx,
     simulation,
