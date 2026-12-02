@@ -29,6 +29,19 @@ Solana perpetual traders on **Jupiter Perps** and **Drift** routinely hold `3x鈥
 
 ---
 
+## Live Terminal Screenshots
+
+### 1. Live Jupiter Perps On-Chain Vault TVL (`$232M+`) + Perp 脳 Prediction Event-Hedge Engine & SVG Payoff Curve
+![PerpPredict Event-Hedge Terminal](screenshots/01-perppredict-hedge.png)
+
+### 2. Multi-Venue Perpetual Funding & Basis Carry Matrix (`Hyperliquid` 路 `OKX` 路 `Kraken`)
+![PerpPredict Funding Carry Matrix](screenshots/02-perppredict-perps.png)
+
+### 3. Triple Prediction Market Aggregator (`Polymarket` 路 `Kalshi` 路 `Delphi`)
+![PerpPredict Prediction Markets](screenshots/03-perppredict-preds.png)
+
+---
+
 ## Run & Verify Locally (Zero API Keys Required)
 
 ```bash

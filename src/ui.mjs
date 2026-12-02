@@ -355,6 +355,11 @@ async function runMcp() {
 $("btn-hedge").addEventListener("click", runHedge);
 $("btn-sim-blink").addEventListener("click", simBlink);
 $("btn-mcp").addEventListener("click", runMcp);
+const initTab = new URLSearchParams(location.search).get("tab");
+if (initTab && ["hedge", "perps", "preds", "mcp"].includes(initTab)) {
+  const tb = document.querySelector('.tab[data-tab="' + initTab + '"]');
+  if (tb) tb.click();
+}
 loadSnapshot();
 </script>
 </body>
