@@ -4,8 +4,11 @@
 > Built fresh for the **Solana Foundation: Perps & Prediction Markets Online Hackathon (Dec 1–8, 2026)**.
 
 [![Live Terminal](https://img.shields.io/badge/Live_Demo-Cloudflare_Workers-14F195)](https://perppredict-solana.tranduybaocloud2026.workers.dev)
+[![Demo Video](https://img.shields.io/badge/Video_Demo-YouTube_1080p_(2:00)-FF0000?logo=youtube)](https://youtu.be/VlnJ9KD0lhg)
 [![Solana Mainnet RPC](https://img.shields.io/badge/Jupiter_Perps-Live_Mainnet_Vaults-9945FF)](https://perppredict-solana.tranduybaocloud2026.workers.dev/api/perps)
 [![Solana Blinks](https://img.shields.io/badge/Solana_Actions-v2.1.3_Devnet_Verified-38BDF8)](https://perppredict-solana.tranduybaocloud2026.workers.dev/actions.json)
+
+**Demo Video (1080p, 2:00 narrated walkthrough):** https://youtu.be/VlnJ9KD0lhg
 
 ---
 
