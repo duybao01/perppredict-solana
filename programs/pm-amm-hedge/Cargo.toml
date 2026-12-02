@@ -1,0 +1,20 @@
+[package]
+name = "pm-amm-hedge"
+version = "3.0.0"
+description = "PerpPredict Edge v3.0 — Solana Anchor Dynamic pm-AMM & Event-Hedge Commitment Program"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "pm_amm_hedge"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.31.0"

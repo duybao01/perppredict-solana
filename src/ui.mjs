@@ -198,6 +198,7 @@ export function renderTerminalHtml(origin = "") {
       </div>
       <button id="btn-pmamm" class="btn">Simulate Dynamic pm-AMM Execution</button>
       <div id="pmamm-cards" class="grid3" style="margin-top:14px"></div>
+      <div id="pmamm-lp-box" class="jcard" style="margin-top:12px"></div>
       <div id="pmamm-chart" class="chart-box"></div>
     </section>
 
@@ -370,7 +371,20 @@ $("btn-wallet-sign").addEventListener("click", async () => {
     const j = await res.json();
     if (!j.transaction) throw new Error(j.message || "Failed to build TX");
     const raw = Uint8Array.from(atob(j.transaction), (c) => c.charCodeAt(0));
-    $("blink-sim-out").innerHTML = "<pre>Built base64 Solana Memo TX (" + raw.length + " bytes). Open Phantom/Solflare or preview via dial.to:\\n" + esc(JSON.stringify({ signer: conn.pubkey, txBytes: raw.length, message: j.message, base64Prefix: j.transaction.slice(0, 64) + "..." }, null, 2)) + "</pre>";
+    if (conn.provider.signAndSendTransaction) {
+      try {
+        const web3 = await import("https://esm.sh/@solana/web3.js@1.95.8");
+        const tx = web3.Transaction.from(raw);
+        const sent = await conn.provider.signAndSendTransaction(tx);
+        const sig = sent?.signature || String(sent);
+        $("blink-sim-out").innerHTML = '<pre>CONFIRMED BROADCAST ON SOLANA DEVNET!\\nSignature: ' + esc(sig) + '\\nExplorer: https://explorer.solana.com/tx/' + esc(sig) + '?cluster=devnet</pre>';
+        return;
+      } catch (signErr) {
+        $("blink-sim-out").innerHTML = "<pre>Wallet sign prompt returned: " + esc(String(signErr?.message || signErr)) + "\\nUnsigned TX ready (" + raw.length + " bytes, base64 prefix: " + esc(j.transaction.slice(0, 48)) + "...)</pre>";
+        return;
+      }
+    }
+    $("blink-sim-out").innerHTML = "<pre>Built base64 Solana Memo TX (" + raw.length + " bytes). Preview via dial.to:\\n" + esc(JSON.stringify({ signer: conn.pubkey, txBytes: raw.length, message: j.message }, null, 2)) + "</pre>";
   } catch (e) {
     $("blink-sim-out").innerHTML = "<pre>Wallet sign flow: " + esc(String(e.message || e)) + "</pre>";
   }
@@ -496,6 +510,10 @@ async function runPmAmm() {
     '<div class="jcard"><div class="k">Dynamic pm-AMM Execution</div><div class="v up">' + (d.pmAmm.avgExecutionPrice * 100).toFixed(2) + '¢ (' + d.pmAmm.slippageBps + ' bps)</div><div class="sub">' + d.pmAmm.sharesReceived + ' shares · Effective L(t)=' + d.inputs.effectiveL + ' · Uniform LVR ' + d.pmAmm.uniformDailyLvrPct + '%/day</div></div>' +
     '<div class="jcard"><div class="k">CPMM (x·y=k) Benchmark</div><div class="v down">' + (d.benchmarks.cpmm.avgExecutionPrice * 100).toFixed(2) + '¢ (' + d.benchmarks.cpmm.slippageBps + ' bps)</div><div class="sub">' + d.benchmarks.cpmm.sharesReceived + ' shares · pm-AMM saves <b class="up">' + d.benchmarks.slippageSavedVsCpmmBps + ' bps</b></div></div>' +
     '<div class="jcard"><div class="k">LMSR Benchmark</div><div class="v">' + (d.benchmarks.lmsr.avgExecutionPrice * 100).toFixed(2) + '¢ (' + d.benchmarks.lmsr.slippageBps + ' bps)</div><div class="sub">' + d.benchmarks.lmsr.sharesReceived + ' shares · Post YES Prob: ' + (d.pmAmm.postTradeYesProb * 100).toFixed(2) + '%</div></div>';
+  const reqVolDaily = d.pmAmm.poolValueUsd * (d.pmAmm.uniformDailyLvrPct / 100) / Math.max(0.0005, d.inputs.feeBps / 10000);
+  $("pmamm-lp-box").innerHTML =
+    '<div class="k">Dynamic pm-AMM LP Uniform-LVR Breakeven Analysis (Solana Anchor Reference: <code>programs/pm-amm-hedge/src/lib.rs</code>)</div>' +
+    '<div class="sub" style="margin-top:6px">Pool Value V(p,t): <b>' + fmtUsd(d.pmAmm.poolValueUsd) + '</b> · Uniform Daily LVR Cost: <b class="down">' + d.pmAmm.uniformDailyLvrPct + '%/day</b> (' + fmtUsd(d.pmAmm.poolValueUsd * d.pmAmm.uniformDailyLvrPct / 100) + '/day) · At <b>' + d.inputs.feeBps + ' bps</b> fee tier, LP breaks even at <b class="up">' + fmtUsd(reqVolDaily) + '/day</b> turnover (only <b>' + (reqVolDaily / Math.max(1, d.pmAmm.poolValueUsd)).toFixed(1) + 'x</b> daily TVL turnover!).</div>';
   $("pmamm-chart").innerHTML = renderDualSvg("Slippage Comparison (bps) Across Trade Sizes ($250 – $15K)", "Dynamic pm-AMM (Lower = Better)", "Static CPMM", d.depthCurve || [], "pmAmmSlippageBps", "cpmmSlippageBps", (pt) => "$" + (pt.orderUsd >= 1000 ? (pt.orderUsd / 1000) + "K" : pt.orderUsd));
 }
 

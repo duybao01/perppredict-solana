@@ -56,10 +56,10 @@ export default {
         return json({
           ok: true,
           service: "perppredict-solana",
-          version: "2.0.0",
+          version: "3.0.0",
           mcpProtocol: MCP_PROTOCOL_VERSION,
           toolsCount: MCP_TOOLS.length,
-          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-wallet-connect"],
+          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "anchor-rust-pm-amm-program", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-sign-and-send"],
           ts: new Date().toISOString(),
         });
       }
