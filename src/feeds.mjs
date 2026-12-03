@@ -141,9 +141,13 @@ export async function fetchPerpMarketsLive() {
     const t = krakenTickers.find((x) => x.symbol === kSym);
     if (t) {
       const mark = Number(t.markPrice || t.last || 0);
-      // Kraken fundingRateRelative is hourly relative rate when available
-      const rel = Number(t.fundingRate ?? 0);
-      const hourlyRate = Math.abs(rel) < 0.01 ? rel : mark > 0 ? rel / mark : 0;
+      // Kraken PF_* linear perps report fundingRate in USD/contract/hour; divide by mark for exact relative hourly rate
+      const hourlyRate =
+        t.fundingRateRelative != null
+          ? Number(t.fundingRateRelative)
+          : mark > 0
+            ? Number(t.fundingRate || 0) / mark
+            : 0;
       krakenMap.set(sym, {
         markPx: mark,
         fundingAprPct: Number((hourlyRate * 24 * 365 * 100).toFixed(2)),

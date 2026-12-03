@@ -552,8 +552,8 @@ async function loadSnapshot() {
   if (j && !j.degraded && j.trackedVaultTvlUsd > 0) {
     $("jup-bar").innerHTML =
       '<div class="jcard"><div class="k">Jupiter Perps Vaults (Slot #' + esc(j.slot) + ')</div><div class="v up">' + fmtUsd(j.trackedVaultTvlUsd) + '</div><div class="sub">PERPHjGB…qQJu Mainnet RPC</div></div>' +
-      '<div class="jcard"><div class="k">JLP On-Chain Supply</div><div class="v">' + Number(j.jlpSupply).toLocaleString() + '</div><div class="sub">Verified Solana Mainnet</div></div>' +
-      j.vaults.slice(0, 3).map((v) => '<div class="jcard"><div class="k">Jupiter ' + esc(v.asset) + ' Custody</div><div class="v">' + fmtUsd(v.valueUsd) + '</div><div class="sub">' + Number(v.amount).toLocaleString() + ' ' + esc(v.asset) + '</div></div>').join("");
+      '<div class="jcard"><div class="k">JLP On-Chain Supply</div><div class="v">' + Number(j.jlpSupply).toLocaleString("en-US", { maximumFractionDigits: 2 }) + '</div><div class="sub">Verified Solana Mainnet</div></div>' +
+      j.vaults.slice(0, 3).map((v) => '<div class="jcard"><div class="k">Jupiter ' + esc(v.asset) + ' Custody</div><div class="v">' + fmtUsd(v.valueUsd) + '</div><div class="sub">' + Number(v.amount).toLocaleString("en-US", { maximumFractionDigits: 1 }) + ' ' + esc(v.asset) + '</div></div>').join("");
   } else if (j) {
     $("jup-bar").innerHTML =
       '<div class="jcard"><div class="k">Jupiter Perps Program</div><div class="v up">PERPHjGB…qQJu</div><div class="sub">Live Solana Mainnet</div></div>' +
