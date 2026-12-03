@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computePerpEventHedge, detectCrossVenuePredictionSpreads } from "../src/hedge-engine.mjs";
+import { computePerpEventHedge, computeMultiLegPortfolioHedge, detectCrossVenuePredictionSpreads } from "../src/hedge-engine.mjs";
 import { simulatePmAmmTrade, runEventHedgeBacktest, pmAmmReservesAtPrice } from "../src/pm-amm.mjs";
 import { buildDevnetHedgeIntentTx, isValidSolanaAddress } from "../src/solana-blink.mjs";
-import { fetchPerpMarketsLive, fetchJupiterPerpsOnChain, fetchPredictionMarketsLive } from "../src/feeds.mjs";
+import { fetchPerpMarketsLive, fetchJupiterPerpsOnChain, fetchPredictionMarketsLive, fetchLiveClobVsPmAmmBenchmark } from "../src/feeds.mjs";
 import { handleMcpRequest, MCP_TOOLS } from "../src/mcp.mjs";
 
 test("computePerpEventHedge computes exact liquidation buffer and binary hedge recovery", () => {
@@ -99,4 +99,28 @@ test("LIVE integration: Jupiter Perps Solana Mainnet RPC + Perps + Polymarket/Ka
   assert.ok(jup.trackedVaultTvlUsd > 100_000_000, "Jupiter Perps on-chain vaults must exceed $100M TVL");
   assert.ok(preds.markets.length >= 5, "Must aggregate live prediction markets");
   assert.equal(devnetSim.simulation?.err, null, "Solana Devnet Blink TX simulation must pass with err=null");
+});
+
+test("Multi-Leg Correlated Portfolio Tail-Risk Shield & Live Polymarket CLOB vs Dynamic pm-AMM Benchmark", async () => {
+  const port = computeMultiLegPortfolioHedge({
+    legs: [
+      { symbol: "SOL", side: "LONG", collateralUsd: 2500, leverage: 5 },
+      { symbol: "BTC", side: "LONG", collateralUsd: 3000, leverage: 6 },
+      { symbol: "ETH", side: "LONG", collateralUsd: 1500, leverage: 5 },
+    ],
+    baseBtcShockPct: 14,
+    eventYesProb: 0.18,
+    adverseOutcome: "YES",
+    hedgeCoveragePct: 80,
+  });
+  assert.equal(port.legsCount, 3);
+  assert.equal(port.portfolioSummary.totalCollateralUsd, 7000);
+  assert.ok(port.portfolioSummary.liquidatedLegsCount >= 1, "Beta-scaled shock must trigger at least 1 leg liquidation");
+  assert.equal(port.portfolioSummary.lossReductionPct, 80);
+  assert.equal(port.portfolioSummary.recommendation, "OPTIMAL_PORTFOLIO_TAIL_SHIELD");
+
+  const clob = await fetchLiveClobVsPmAmmBenchmark(simulatePmAmmTrade, { liquidityL0: 25000, hoursToExpiry: 72 });
+  assert.ok(clob.market.askLevelsCount >= 1, "Must fetch real live Polymarket CLOB ask ladder");
+  assert.equal(clob.ladder.length, 6);
+  assert.ok(clob.ladder[0].clob.avgExecutionPrice > 0 && clob.ladder[0].pmAmm.avgExecutionPrice > 0);
 });

@@ -14,7 +14,7 @@ export function renderTerminalHtml(origin = "") {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>PerpPredict Edge v5.0 — Solana Perps × Prediction Markets Pro Hedge Desk &amp; Dynamic pm-AMM</title>
+  <title>PerpPredict Edge v6.0 APEX — Solana Perps × Prediction Markets Pro Hedge Desk &amp; CLOB vs pm-AMM</title>
   <style>
     :root {
       --bg: #07090e;
@@ -202,8 +202,8 @@ export function renderTerminalHtml(origin = "") {
       <div class="brand">
         <div class="logo">P×P</div>
         <div>
-          <h1>PerpPredict Edge <span class="tag OK">v5.0 PRO</span></h1>
-          <div class="sub">Solana Perpetuals × Binary Tail-Risk Hedge Desk · Paradigm Dynamic pm-AMM · Anchor Rust PDAs</div>
+          <h1>PerpPredict Edge <span class="tag OK">v6.0 APEX</span></h1>
+          <div class="sub">Solana Perpetuals × Binary Tail-Risk Hedge Desk · Live CLOB vs Dynamic pm-AMM · Multi-Leg Beta Shield · Anchor Rust</div>
         </div>
       </div>
       <div class="nav-right">
@@ -274,6 +274,23 @@ export function renderTerminalHtml(origin = "") {
       </div>
 
       <div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <strong style="font-size:14px">Multi-Leg Correlated Portfolio Tail-Risk Shield (<code>SOL + BTC + ETH</code> Basket)</strong>
+            <span class="tag OK" style="margin-left:8px">Beta-Weighted Macro Hedge</span>
+          </div>
+          <button id="btn-portfolio" class="chip">Refresh Basket From Live Marks</button>
+        </div>
+        <div id="portfolio-summary" class="grid3" style="margin-bottom:10px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Perp Leg</th><th>Beta to BTC</th><th>Collateral / Notional</th><th>Liq Buffer</th><th>Beta-Adjusted Shock</th><th>Unhedged Shock Loss</th><th>Status</th></tr></thead>
+            <tbody id="portfolio-body"><tr><td colspan="7" style="color:var(--muted)">Computing correlated SOL/BTC/ETH portfolio tail hedge...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <strong style="font-size:13.5px">Active Hedged Position Blotter (Persistent Desk Ledger)</strong>
           <button id="btn-clear-blotter" class="chip">Clear Blotter</button>
@@ -304,6 +321,20 @@ export function renderTerminalHtml(origin = "") {
       <div id="pmamm-cards" class="grid3" style="margin-top:14px"></div>
       <div id="pmamm-lp-box" class="jcard" style="margin-top:12px"></div>
       <div id="pmamm-chart" class="chart-box"></div>
+
+      <div class="card" style="margin-top:14px;margin-bottom:0;background:var(--surface2)">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <strong style="font-size:14px">Live Polymarket CLOB Orderbook vs Paradigm Dynamic pm-AMM Head-to-Head</strong>
+          <button id="btn-clob" class="chip">Rescan Live CLOB Book ↻</button>
+        </div>
+        <div id="clob-meta" style="color:var(--muted);font-size:12.5px;margin-bottom:10px">Fetching live L2 orderbook from <code>clob.polymarket.com/book</code>...</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order Clip</th><th>Live CLOB VWAP</th><th>CLOB Slippage</th><th>Levels Walked</th><th>Dynamic pm-AMM</th><th>Static CPMM</th><th>Execution Winner</th></tr></thead>
+            <tbody id="clob-body"><tr><td colspan="7" style="color:var(--muted)">Loading live Polymarket CLOB orderbook benchmark...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 3: 30-CATALYST STRESS BACKTESTER -->
@@ -367,7 +398,10 @@ export function renderTerminalHtml(origin = "") {
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
           <strong style="font-size:14px">Solana Anchor Rust Program &amp; IDL + Spec-Compliant Blinks v2.1.3</strong>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="/api/clob-benchmark" target="_blank" class="chip">GET /api/clob-benchmark ↗</a>
+            <a href="/api/portfolio-hedge" target="_blank" class="chip">GET /api/portfolio-hedge ↗</a>
             <a href="/api/anchor/idl" target="_blank" class="chip">GET /api/anchor/idl ↗</a>
+            <a href="/api/anchor/devnet-status" target="_blank" class="chip">GET /api/anchor/devnet-status ↗</a>
             <a href="/actions.json" target="_blank" class="chip">GET /actions.json ↗</a>
             <a href="/.well-known/mcp/server-card.json" target="_blank" class="chip">MCP Server Card ↗</a>
           </div>
@@ -390,8 +424,8 @@ export function renderTerminalHtml(origin = "") {
     </section>
 
     <div class="foot">
-      <div>Built by <strong>TrustLens Labs</strong> · Solana Foundation Perps &amp; Prediction Markets Hackathon (2026) · PerpPredict Edge v5.0</div>
-      <div>Live Telemetry: Solana Mainnet RPC (Jupiter Perps) · Hyperliquid · OKX · Kraken · Polymarket · Kalshi · Delphi · <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a></div>
+      <div>Built by <strong>TrustLens Labs</strong> · Solana Foundation Perps &amp; Prediction Markets Hackathon (2026) · PerpPredict Edge v6.0 APEX</div>
+      <div>Live Telemetry: Solana Mainnet RPC (Jupiter Perps) · Polymarket CLOB + Gamma · Hyperliquid · OKX · Kraken · Kalshi · Delphi</div>
     </div>
   </div>
 
@@ -417,7 +451,7 @@ document.querySelectorAll(".tab").forEach((b) => {
     document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
     ["hedge", "pmamm", "backtest", "perps", "preds", "mcp"].forEach((t) => $("panel-" + t).classList.toggle("hidden", t !== b.dataset.tab));
-    if (b.dataset.tab === "pmamm") runPmAmm();
+    if (b.dataset.tab === "pmamm") { runPmAmm(); loadClobBenchmark(); }
     if (b.dataset.tab === "backtest") runBacktest();
   });
 });
@@ -586,6 +620,65 @@ async function loadSnapshot() {
 
   renderBlotter();
   runHedge();
+  loadPortfolioHedge();
+}
+
+async function loadPortfolioHedge() {
+  try {
+    const q = new URLSearchParams({
+      leverage: $("h-lev").value || "5",
+      eventYesProb: $("h-prob").value || "0.18",
+      adverseOutcome: $("h-adv").value || "YES",
+      hedgeCoveragePct: $("h-cov").value || "80",
+    });
+    const d = await (await fetch("/api/portfolio-hedge?" + q.toString())).json();
+    const s = d.portfolioSummary;
+    $("portfolio-summary").innerHTML =
+      '<div class="jcard"><div class="k">Combined Basket Exposure</div><div class="v">' + fmtUsd(s.totalNotionalUsd) + ' (' + s.effectivePortfolioLeverage + 'x)</div><div class="sub">Collateral ' + fmtUsd(s.totalCollateralUsd) + ' · ' + s.liquidatedLegsCount + '/' + d.legsCount + ' legs hit LIQ on shock</div></div>' +
+      '<div class="jcard" style="border-color:rgba(0,229,160,0.35)"><div class="k">Single Unified Binary Hedge</div><div class="v up">' + s.unifiedHedgeShares.toLocaleString("en-US", { maximumFractionDigits: 0 }) + ' ' + esc(s.unifiedBuyOutcome) + ' @ ' + Math.round(s.sharePriceUsd * 100) + '¢</div><div class="sub">Total Cost <b class="up">' + fmtUsd(s.unifiedHedgeCostUsd) + '</b> (' + s.costPctOfNotional + '% of basket notional)</div></div>' +
+      '<div class="jcard"><div class="k">Portfolio Tail Capital Rescued</div><div class="v up">+' + fmtUsd(s.unifiedNetGainIfHitUsd) + ' (-' + s.lossReductionPct + '%)</div><div class="sub">Unhedged -' + fmtUsd(s.totalUnhedgedShockLossUsd) + ' → Hedged ' + fmtUsd(s.hedgedPortfolioShockPnlUsd) + '</div></div>';
+    $("portfolio-body").innerHTML = (d.legs || []).map((l) =>
+      "<tr>" +
+        "<td><b>" + esc(l.side) + " " + esc(l.symbol) + "-PERP (" + l.leverage + "x)</b></td>" +
+        "<td class='mono'>" + l.betaToBtc.toFixed(2) + "x</td>" +
+        "<td class='mono'>" + fmtUsd(l.collateralUsd) + " / " + fmtUsd(l.notionalUsd) + "</td>" +
+        "<td class='mono'>" + l.liqBufferPct + "% (" + fmtUsd(l.liquidationPriceUsd) + ")</td>" +
+        "<td class='mono down'>-" + l.betaAdjustedShockPct + "%</td>" +
+        "<td class='mono down'>-" + fmtUsd(l.unhedgedShockLossUsd) + "</td>" +
+        "<td><span class='tag " + (l.isLiquidatedOnShock ? "DANGER" : "WARN") + "'>" + (l.isLiquidatedOnShock ? "LIQUIDATED" : "DRAWDOWN") + "</span></td>" +
+      "</tr>"
+    ).join("");
+  } catch (e) {
+    $("portfolio-body").innerHTML = '<tr><td colspan="7">Portfolio hedge error: ' + esc(String(e)) + '</td></tr>';
+  }
+}
+
+async function loadClobBenchmark() {
+  $("clob-meta").textContent = "Fetching live Polymarket CLOB orderbook from clob.polymarket.com/book...";
+  try {
+    const q = new URLSearchParams({
+      liquidityL0: $("pm-l0").value || "25000",
+      hoursToExpiry: $("pm-hrs").value || "72",
+    });
+    const d = await (await fetch("/api/clob-benchmark?" + q.toString())).json();
+    if (d.error) throw new Error(d.error);
+    const m = d.market;
+    $("clob-meta").innerHTML =
+      '<b>Live Market:</b> <a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.question) + '</a> · Best Bid/Ask: <span class="mono"><b>' + (m.bestBid * 100).toFixed(1) + '¢ / ' + (m.bestAsk * 100).toFixed(1) + '¢</b> (' + m.bidAskSpreadBps + ' bps spread · ' + m.askLevelsCount + ' ask levels · ' + fmtUsd(m.totalAskDepthUsd) + ' ask depth)</span><div style="margin-top:4px;color:#00e5a0">' + esc(d.architectureInsight) + '</div>';
+    $("clob-body").innerHTML = (d.ladder || []).map((row) =>
+      "<tr>" +
+        "<td class='mono'><b>" + fmtUsd(row.orderUsd) + "</b></td>" +
+        "<td class='mono'>" + (row.clob.avgExecutionPrice * 100).toFixed(2) + "¢</td>" +
+        "<td class='mono'>" + row.clob.slippageVsMidBps + " bps" + (row.clob.fullyFilled ? "" : " (PARTIAL)") + "</td>" +
+        "<td class='mono'>" + row.clob.levelsConsumed + " lvls</td>" +
+        "<td class='mono up'><b>" + (row.pmAmm.avgExecutionPrice * 100).toFixed(2) + "¢ (" + row.pmAmm.slippageBps + " bps)</b></td>" +
+        "<td class='mono down'>" + row.cpmm.slippageBps + " bps</td>" +
+        "<td><span class='tag " + (row.winner.startsWith("Dynamic") ? "OK" : "Poly") + "'>" + esc(row.winner) + "</span></td>" +
+      "</tr>"
+    ).join("");
+  } catch (e) {
+    $("clob-meta").textContent = "CLOB benchmark unavailable: " + String(e.message || e);
+  }
 }
 
 window.loadCatalyst = function(q, yesProb) {
@@ -737,8 +830,10 @@ async function runMcp() {
   $("mcp-out").textContent = JSON.stringify(d, null, 2);
 }
 
-$("btn-hedge").addEventListener("click", runHedge);
-$("btn-pmamm").addEventListener("click", runPmAmm);
+$("btn-hedge").addEventListener("click", () => { runHedge(); loadPortfolioHedge(); });
+$("btn-portfolio").addEventListener("click", loadPortfolioHedge);
+$("btn-pmamm").addEventListener("click", () => { runPmAmm(); loadClobBenchmark(); });
+$("btn-clob").addEventListener("click", loadClobBenchmark);
 $("btn-bt").addEventListener("click", runBacktest);
 $("btn-sim-blink").addEventListener("click", simBlink);
 $("btn-mcp").addEventListener("click", runMcp);

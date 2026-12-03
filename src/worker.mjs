@@ -5,8 +5,18 @@
  * + Executable Solana Actions / Blinks v2.1.3 + Live Phantom/Solflare Wallet Sign & Send + Remote MCP Server (/mcp).
  */
 
-import { fetchPerpMarketsLive, fetchJupiterPerpsOnChain, fetchPredictionMarketsLive } from "./feeds.mjs";
-import { computePerpEventHedge, detectCrossVenuePredictionSpreads } from "./hedge-engine.mjs";
+import {
+  fetchPerpMarketsLive,
+  fetchJupiterPerpsOnChain,
+  fetchPredictionMarketsLive,
+  fetchLiveClobVsPmAmmBenchmark,
+  fetchAnchorDevnetStatus,
+} from "./feeds.mjs";
+import {
+  computePerpEventHedge,
+  computeMultiLegPortfolioHedge,
+  detectCrossVenuePredictionSpreads,
+} from "./hedge-engine.mjs";
 import { simulatePmAmmTrade, runEventHedgeBacktest } from "./pm-amm.mjs";
 import { buildDevnetHedgeIntentTx, isValidSolanaAddress } from "./solana-blink.mjs";
 import { MCP_PROTOCOL_VERSION, MCP_TOOLS, handleMcpRequest } from "./mcp.mjs";
@@ -56,12 +66,57 @@ export default {
         return json({
           ok: true,
           service: "perppredict-solana",
-          version: "5.0.0",
+          version: "6.0.0",
           mcpProtocol: MCP_PROTOCOL_VERSION,
           toolsCount: MCP_TOOLS.length,
-          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "anchor-rust-pm-amm-program", "anchor-idl-endpoint", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-sign-and-send"],
+          features: [
+            "jupiter-perps-rpc",
+            "cross-venue-funding",
+            "triple-prediction-aggregator",
+            "paradigm-pm-amm",
+            "live-polymarket-clob-vs-pm-amm-benchmark",
+            "multi-leg-correlated-portfolio-hedge",
+            "anchor-rust-pm-amm-program",
+            "anchor-idl-endpoint",
+            "30-catalyst-backtester",
+            "solana-blinks-v2.1.3",
+            "phantom-sign-and-send",
+          ],
           ts: new Date().toISOString(),
         });
+      }
+
+      if (path === "/api/anchor/devnet-status" && request.method === "GET") {
+        return json(await fetchAnchorDevnetStatus(env));
+      }
+
+      if (path === "/api/clob-benchmark" && request.method === "GET") {
+        const liquidityL0 = Number(url.searchParams.get("liquidityL0") || 25000);
+        const hoursToExpiry = Number(url.searchParams.get("hoursToExpiry") || 72);
+        return json(await fetchLiveClobVsPmAmmBenchmark(simulatePmAmmTrade, { liquidityL0, hoursToExpiry }));
+      }
+
+      if (path === "/api/portfolio-hedge" && request.method === "GET") {
+        const perps = await fetchPerpMarketsLive();
+        const marketPrices = Object.fromEntries(perps.markets.map((m) => [m.symbol, m.markPriceUsd]));
+        const solColl = Number(url.searchParams.get("solCollateral") || 2500);
+        const btcColl = Number(url.searchParams.get("btcCollateral") || 3000);
+        const ethColl = Number(url.searchParams.get("ethCollateral") || 1500);
+        const lev = Number(url.searchParams.get("leverage") || 5);
+        return json(
+          computeMultiLegPortfolioHedge({
+            legs: [
+              { symbol: "SOL", side: "LONG", collateralUsd: solColl, leverage: lev },
+              { symbol: "BTC", side: "LONG", collateralUsd: btcColl, leverage: Math.min(20, lev + 1) },
+              { symbol: "ETH", side: "LONG", collateralUsd: ethColl, leverage: lev },
+            ],
+            marketPrices,
+            baseBtcShockPct: Number(url.searchParams.get("baseBtcShockPct") || 14),
+            eventYesProb: Number(url.searchParams.get("eventYesProb") || 0.18),
+            adverseOutcome: url.searchParams.get("adverseOutcome") || "YES",
+            hedgeCoveragePct: Number(url.searchParams.get("hedgeCoveragePct") || 80),
+          })
+        );
       }
 
       if (path === "/api/anchor/idl" && request.method === "GET") {

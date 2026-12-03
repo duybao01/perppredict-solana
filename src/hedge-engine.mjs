@@ -175,3 +175,114 @@ export function detectCrossVenuePredictionSpreads(markets = []) {
   pairs.sort((x, y) => y.probDiffPct - x.probDiffPct);
   return pairs.slice(0, 8);
 }
+
+const ASSET_BETA_MAP = {
+  BTC: 1.0,
+  ETH: 1.25,
+  SOL: 1.55,
+  JUP: 1.85,
+  WIF: 2.2,
+  BONK: 2.1,
+  JTO: 1.75,
+  PYTH: 1.7,
+};
+
+/**
+ * Multi-Leg Portfolio Tail-Risk Hedge Engine:
+ * Hedges an entire correlated Solana perpetual basket (e.g. SOL + BTC + ETH)
+ * against a single macro binary catalyst using empirical beta-adjusted shock propagation.
+ */
+export function computeMultiLegPortfolioHedge({
+  legs = [
+    { symbol: "SOL", side: "LONG", collateralUsd: 2500, leverage: 5 },
+    { symbol: "BTC", side: "LONG", collateralUsd: 3000, leverage: 6 },
+    { symbol: "ETH", side: "LONG", collateralUsd: 1500, leverage: 5 },
+  ],
+  marketPrices = {},
+  catalystLabel = "FOMC Hawkish Rate Surprise (Macro Tail Shield)",
+  baseBtcShockPct = 14.0,
+  eventYesProb = 0.18,
+  adverseOutcome = "YES",
+  hedgeCoveragePct = 80,
+}) {
+  const baseShock = Math.max(2, Math.min(45, Number(baseBtcShockPct || 14)));
+  const pYes = Math.max(0.05, Math.min(0.95, Number(eventYesProb || 0.18)));
+  const hedgeSide = String(adverseOutcome || "YES").toUpperCase() === "NO" ? "NO" : "YES";
+  const sharePrice = Number((hedgeSide === "YES" ? pYes : 1 - pYes).toFixed(4));
+  const netPayoutPerShare = Math.max(0.05, 1 - sharePrice);
+  const coverage = Math.max(0.1, Math.min(1.0, Number(hedgeCoveragePct || 80) / 100));
+
+  const analyzedLegs = (Array.isArray(legs) && legs.length ? legs : []).map((leg) => {
+    const sym = String(leg.symbol || "SOL").toUpperCase();
+    const beta = ASSET_BETA_MAP[sym] ?? 1.4;
+    const assetShockPct = Number(Math.min(75, baseShock * beta).toFixed(2));
+    const entryPrice = Number(leg.entryPrice || marketPrices[sym] || (sym === "BTC" ? 90000 : sym === "ETH" ? 2800 : 120));
+    const single = computePerpEventHedge({
+      symbol: sym,
+      side: leg.side || "LONG",
+      entryPrice,
+      collateralUsd: Number(leg.collateralUsd || 1000),
+      leverage: Number(leg.leverage || 5),
+      fundingAprPct: Number(leg.fundingAprPct ?? 8),
+      catalystLabel,
+      eventYesProb: pYes,
+      adverseOutcome: hedgeSide,
+      expectedAdverseMovePct: assetShockPct,
+      eventDays: 3,
+      hedgeCoveragePct,
+    });
+    return {
+      symbol: sym,
+      side: single.perp.side,
+      betaToBtc: beta,
+      entryPriceUsd: single.perp.entryPriceUsd,
+      collateralUsd: single.perp.collateralUsd,
+      leverage: single.perp.leverage,
+      notionalUsd: single.perp.notionalUsd,
+      liquidationPriceUsd: single.perp.liquidationPriceUsd,
+      liqBufferPct: single.perp.liqBufferPct,
+      betaAdjustedShockPct: assetShockPct,
+      isLiquidatedOnShock: single.catalyst.isLiquidatedOnShock,
+      unhedgedShockLossUsd: single.catalyst.unhedgedShockLossUsd,
+    };
+  });
+
+  const totalCollateralUsd = Number(analyzedLegs.reduce((a, l) => a + l.collateralUsd, 0).toFixed(2));
+  const totalNotionalUsd = Number(analyzedLegs.reduce((a, l) => a + l.notionalUsd, 0).toFixed(2));
+  const totalUnhedgedShockLossUsd = Number(analyzedLegs.reduce((a, l) => a + l.unhedgedShockLossUsd, 0).toFixed(2));
+  const liquidatedLegsCount = analyzedLegs.filter((l) => l.isLiquidatedOnShock).length;
+
+  const targetRecoveryUsd = Number((totalUnhedgedShockLossUsd * coverage).toFixed(2));
+  const unifiedHedgeShares = Number((targetRecoveryUsd / netPayoutPerShare).toFixed(2));
+  const unifiedHedgeCostUsd = Number((unifiedHedgeShares * sharePrice).toFixed(2));
+  const unifiedNetGainIfHitUsd = Number((unifiedHedgeShares - unifiedHedgeCostUsd).toFixed(2));
+  const hedgedPortfolioShockPnlUsd = Number((-totalUnhedgedShockLossUsd + unifiedNetGainIfHitUsd).toFixed(2));
+  const costPctOfNotional = totalNotionalUsd > 0 ? Number(((unifiedHedgeCostUsd / totalNotionalUsd) * 100).toFixed(2)) : 0;
+
+  return {
+    catalystLabel,
+    baseBtcShockPct: baseShock,
+    eventYesProb: pYes,
+    legsCount: analyzedLegs.length,
+    legs: analyzedLegs,
+    portfolioSummary: {
+      totalCollateralUsd,
+      totalNotionalUsd,
+      effectivePortfolioLeverage: totalCollateralUsd > 0 ? Number((totalNotionalUsd / totalCollateralUsd).toFixed(2)) : 0,
+      liquidatedLegsCount,
+      totalUnhedgedShockLossUsd,
+      unifiedBuyOutcome: hedgeSide,
+      sharePriceUsd: sharePrice,
+      unifiedHedgeShares,
+      unifiedHedgeCostUsd,
+      costPctOfNotional,
+      unifiedNetGainIfHitUsd,
+      hedgedPortfolioShockPnlUsd,
+      lossReductionPct: totalUnhedgedShockLossUsd > 0 ? Number(((unifiedNetGainIfHitUsd / totalUnhedgedShockLossUsd) * 100).toFixed(1)) : 0,
+      recommendation:
+        unifiedHedgeCostUsd <= totalCollateralUsd * 0.35
+          ? "OPTIMAL_PORTFOLIO_TAIL_SHIELD"
+          : "TRIM_CORRELATED_EXPOSURE",
+    },
+  };
+}

@@ -1,0 +1,41 @@
+name: Deploy Anchor pm-AMM to Solana Devnet
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster:
+        description: "Solana cluster (devnet)"
+        default: "devnet"
+        required: true
+
+jobs:
+  deploy-anchor-devnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust & Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.1.0/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+
+      - name: Install Anchor CLI via avm
+        run: |
+          cargo install --git https://github.com/coral-xyz/anchor avm --force
+          avm install 0.30.1
+          avm use 0.30.1
+
+      - name: Configure Devnet Deployer Keypair & Deploy
+        env:
+          SOLANA_DEVNET_KEYPAIR_JSON: ${{ secrets.SOLANA_DEVNET_KEYPAIR_JSON }}
+        run: |
+          if [ -z "$SOLANA_DEVNET_KEYPAIR_JSON" ]; then
+            echo "Set SOLANA_DEVNET_KEYPAIR_JSON repository secret (funded with >= 2 SOL on Devnet) to execute live deploy."
+            exit 1
+          fi
+          echo "$SOLANA_DEVNET_KEYPAIR_JSON" > /tmp/devnet-keypair.json
+          solana config set --url https://api.devnet.solana.com --keypair /tmp/devnet-keypair.json
+          solana balance
+          cd programs/pm-amm-hedge
+          cargo build-sbf
+          solana program deploy target/deploy/pm_amm_hedge.so
