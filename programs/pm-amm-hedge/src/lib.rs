@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 declare_id!("PrPd2pmAMMHedge1111111111111111111111111111");
 
-/// PerpPredict Edge v3.0 — Solana Anchor Reference Program
+/// PerpPredict Edge v6.0 — Solana Anchor Reference Program
 /// Anchors leveraged perpetual event-hedge commitments on-chain via PDA vaults
 /// and tracks Dynamic Paradigm pm-AMM pool liquidity parameters (L0, expiry_ts, fee_bps).
 #[program]

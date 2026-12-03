@@ -4,7 +4,7 @@
 [![Live Terminal](https://img.shields.io/badge/Live_Pro_Desk-Cloudflare_Edge-00e5a0)](https://perppredict-solana.tranduybaocloud2026.workers.dev)
 [![Try Solana Blink](https://img.shields.io/badge/Solana_Blink-Test_on_dial.to-9333ea)](https://dial.to/?action=solana-action:https%3A%2F%2Fperppredict-solana.tranduybaocloud2026.workers.dev%2Fapi%2Factions%2Fhedge)
 [![Anchor IDL](https://img.shields.io/badge/Anchor_IDL-pm__amm__hedge.json-38bdf8)](https://perppredict-solana.tranduybaocloud2026.workers.dev/api/anchor/idl)
-[![Demo Video](https://img.shields.io/badge/Demo_Video-1080p_(2:00)-FF0000?logo=youtube)](https://youtu.be/VlnJ9KD0lhg)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-1080p_%282:00%29-FF0000?logo=youtube)](https://youtu.be/VlnJ9KD0lhg)
 
 > **Solana Foundation Hackathon: Perps & Prediction Markets (Main Track `$50,000` + `$PREDICT Spark` `pm-AMM` Track `$1,000`)**
 >

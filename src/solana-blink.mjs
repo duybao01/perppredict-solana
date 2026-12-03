@@ -116,7 +116,7 @@ export async function buildDevnetHedgeIntentTx({ feePayerBase58, memoText, simul
         break;
       }
     } catch {
-      // try fallback
+      // Advance to the next configured Solana RPC endpoint on failure
     }
   }
   if (!recentBlockhash) throw new Error("Failed to fetch Solana recent blockhash");

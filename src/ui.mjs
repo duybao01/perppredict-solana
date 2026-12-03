@@ -1,5 +1,5 @@
 /**
- * Institutional Pro Trading Desk UI for PerpPredict Edge v5.0 (Solana Perps x Prediction Markets).
+ * Institutional Pro Trading Desk UI for PerpPredict Edge v6.0 APEX (Solana Perps x Prediction Markets).
  *
  * Aesthetic: Drift / Hyperliquid institutional quant desk — crisp hairline borders,
  * live top market ticker ribbon, single-row 6-tab nav, asymmetric tail-risk order ticket,

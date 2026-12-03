@@ -218,7 +218,7 @@ export async function fetchJupiterPerpsOnChain(perpMarkets = [], env = {}) {
     res = await solanaRpc("getMultipleAccounts", [keys, { encoding: "jsonParsed" }], env);
   } catch (err) {
     if (lastGoodJupiter) return { ...lastGoodJupiter, stale: true, rpcNote: err.message };
-    // Fallback gracefully: read single lightweight getTokenAccountBalance calls or return degraded metadata without crashing /api/snapshot!
+    // Return cached state or structured degraded telemetry if all RPC endpoints time out
     return {
       checkedAt: new Date().toISOString(),
       programId: JUPITER_PERPS_PROGRAM,

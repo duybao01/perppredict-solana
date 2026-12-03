@@ -1,5 +1,5 @@
 /**
- * PerpPredict Edge v2.0 — Cloudflare Worker Entrypoint.
+ * PerpPredict Edge v6.0 APEX — Cloudflare Worker Entrypoint.
  * Live Solana Perps (Jupiter Mainnet RPC + Multi-Venue Funding) x Prediction Markets (Polymarket + Kalshi + Delphi)
  * + Dynamic Paradigm pm-AMM Pricing & LVR Engine + 30-Catalyst Backtester
  * + Executable Solana Actions / Blinks v2.1.3 + Live Phantom/Solflare Wallet Sign & Send + Remote MCP Server (/mcp).

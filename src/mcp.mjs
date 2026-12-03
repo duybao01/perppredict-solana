@@ -1,5 +1,5 @@
 /**
- * Remote MCP JSON-RPC 2.0 Server (2024-11-05) for PerpPredict Edge v2.0.
+ * Remote MCP JSON-RPC 2.0 Server (2024-11-05) for PerpPredict Edge v6.0.
  * Lets Solana AI trading agents query live Jupiter Perps on-chain vault TVL,
  * cross-venue perp funding carry, live prediction market odds, optimal event-hedge plans,
  * and Dynamic Paradigm pm-AMM slippage / LVR pricing.

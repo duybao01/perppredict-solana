@@ -1,5 +1,5 @@
 /**
- * Dynamic pm-AMM (Paradigm Prediction Market AMM) & Risk Backtester for PerpPredict Edge v2.0.
+ * Dynamic pm-AMM (Paradigm Prediction Market AMM) & Risk Backtester for PerpPredict Edge v6.0.
  *
  * Implements the exact Gaussian pm-AMM invariant:
  *   (y - x) * Phi((y - x) / L) + L * phi((y - x) / L) - y = 0
