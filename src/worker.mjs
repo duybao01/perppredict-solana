@@ -56,11 +56,27 @@ export default {
         return json({
           ok: true,
           service: "perppredict-solana",
-          version: "4.0.0",
+          version: "5.0.0",
           mcpProtocol: MCP_PROTOCOL_VERSION,
           toolsCount: MCP_TOOLS.length,
-          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "anchor-rust-pm-amm-program", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-sign-and-send"],
+          features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "anchor-rust-pm-amm-program", "anchor-idl-endpoint", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-sign-and-send"],
           ts: new Date().toISOString(),
+        });
+      }
+
+      if (path === "/api/anchor/idl" && request.method === "GET") {
+        return json({
+          address: "PrPd2pmAMMHedge1111111111111111111111111111",
+          metadata: { name: "pm_amm_hedge", version: "5.0.0", spec: "0.1.0" },
+          pdaSeeds: {
+            pool: ["pm-amm-pool", "market_seed[32]"],
+            commitment: ["hedge-commit", "trader_pubkey", "pool_pubkey"],
+          },
+          instructions: ["initialize_pm_amm_pool", "commit_event_hedge"],
+          accounts: ["PmAmmPool", "HedgeCommitment"],
+          events: ["PmAmmPoolInitialized", "EventHedgeCommitted"],
+          sourceFile: "https://github.com/duybao01/perppredict-solana/blob/main/programs/pm-amm-hedge/src/lib.rs",
+          idlFile: "https://github.com/duybao01/perppredict-solana/blob/main/programs/pm-amm-hedge/idl/pm_amm_hedge.json",
         });
       }
 
@@ -80,7 +96,7 @@ export default {
       if (path === "/.well-known/mcp/server-card.json") {
         return json({
           name: "PerpPredict Edge MCP Server",
-          version: "2.0.0",
+          version: "5.0.0",
           protocolVersion: MCP_PROTOCOL_VERSION,
           endpoint: `${origin}/mcp`,
           transport: "http-jsonrpc",
@@ -90,7 +106,7 @@ export default {
 
       if (path === "/mcp") {
         if (request.method === "GET") {
-          return json({ server: "perppredict-edge-mcp", version: "2.0.0", protocolVersion: MCP_PROTOCOL_VERSION, tools: MCP_TOOLS });
+          return json({ server: "perppredict-edge-mcp", version: "5.0.0", protocolVersion: MCP_PROTOCOL_VERSION, tools: MCP_TOOLS });
         }
         if (request.method === "POST") {
           const body = await request.json().catch(() => null);
@@ -107,7 +123,7 @@ export default {
         const jupiterPerps = await fetchJupiterPerpsOnChain(perps.markets, env);
         const crossVenueSpreads = detectCrossVenuePredictionSpreads(predictions.markets);
         return json({
-          version: "2.0.0",
+          version: "5.0.0",
           checkedAt: new Date().toISOString(),
           jupiterPerps,
           perps,
@@ -163,13 +179,13 @@ export default {
           symbol: sym,
           side: url.searchParams.get("side") || "LONG",
           entryPrice: Number(url.searchParams.get("entryPrice")) || mkt?.markPriceUsd || 72.5,
-          collateralUsd: Number(url.searchParams.get("collateralUsd") || 1000),
-          leverage: Number(url.searchParams.get("leverage") || 6),
+          collateralUsd: Number(url.searchParams.get("collateralUsd") || 2500),
+          leverage: Number(url.searchParams.get("leverage") || 5),
           fundingAprPct: mkt?.venues?.[0]?.aprPct ?? 10,
-          catalystLabel: url.searchParams.get("catalystLabel") || "Macro Binary Catalyst",
-          eventYesProb: Number(url.searchParams.get("eventYesProb") || 0.42),
-          adverseOutcome: url.searchParams.get("adverseOutcome") || "NO",
-          expectedAdverseMovePct: Number(url.searchParams.get("expectedAdverseMovePct") || 18),
+          catalystLabel: url.searchParams.get("catalystLabel") || "FOMC Hawkish Surprise Tail Hedge",
+          eventYesProb: Number(url.searchParams.get("eventYesProb") || 0.18),
+          adverseOutcome: url.searchParams.get("adverseOutcome") || "YES",
+          expectedAdverseMovePct: Number(url.searchParams.get("expectedAdverseMovePct") || 22),
           eventDays: Number(url.searchParams.get("eventDays") || 3),
           hedgeCoveragePct: Number(url.searchParams.get("hedgeCoveragePct") || 80),
         });

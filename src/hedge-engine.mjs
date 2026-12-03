@@ -87,10 +87,12 @@ export function computePerpEventHedge({
     };
   });
 
-  // Efficiency verdict
+  // Efficiency verdict (honest institutional risk logic)
   let recommendation = "DEPLOY_EVENT_HEDGE";
   if (hedgeCostUsd > coll * 0.45) {
     recommendation = "REDUCE_LEVERAGE_INSTEAD";
+  } else if (isLiquidatedOnShock && hedgeCostUsd <= coll * 0.35) {
+    recommendation = "OPTIMAL_TAIL_HEDGE";
   } else if (isLiquidatedOnShock) {
     recommendation = "CRITICAL_LIQ_RISK_HEDGE_OR_DELEVER";
   }
