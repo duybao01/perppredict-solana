@@ -220,3 +220,26 @@ pub enum HedgeError {
     #[msg("Collateral and hedge shares must be > 0")]
     ZeroAmount,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_isqrt_accuracy() {
+        assert_eq!(isqrt(0), 0);
+        assert_eq!(isqrt(1), 1);
+        assert_eq!(isqrt(10_000 * 10_000), 10_000);
+        assert_eq!(isqrt(2_500 * 10_000), 5_000);
+        assert_eq!(isqrt(5_000 * 10_000), 7_071);
+    }
+
+    #[test]
+    fn test_dynamic_pm_amm_liquidity_decay_invariant() {
+        let l0: u64 = 25_000_000_000; // $25,000 USDC (e6)
+        // Half time remaining (tau = 5000 bps) -> L(t) = L0 * sqrt(0.5) ~= 0.7071 * L0
+        let sqrt_tau = isqrt(5_000 * 10_000);
+        let eff_l = ((l0 as u128) * (sqrt_tau as u128) / 10_000) as u64;
+        assert!(eff_l >= 17_670_000_000 && eff_l <= 17_685_000_000);
+    }
+}

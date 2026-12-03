@@ -4,9 +4,11 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  workflow_dispatch:
 
 jobs:
-  test:
+  node-quant-suite:
+    name: Node 24 Quant, pm-AMM, Backtester & Live RPC Suite
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +16,12 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+
+  anchor-rust-program:
+    name: Solana Anchor Rust Program (cargo test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile & Unit Test programs/pm-amm-hedge
+        run: cargo test --manifest-path programs/pm-amm-hedge/Cargo.toml --lib

@@ -56,7 +56,7 @@ export default {
         return json({
           ok: true,
           service: "perppredict-solana",
-          version: "3.0.0",
+          version: "4.0.0",
           mcpProtocol: MCP_PROTOCOL_VERSION,
           toolsCount: MCP_TOOLS.length,
           features: ["jupiter-perps-rpc", "cross-venue-funding", "triple-prediction-aggregator", "paradigm-pm-amm", "anchor-rust-pm-amm-program", "30-catalyst-backtester", "solana-blinks-v2.1.3", "phantom-sign-and-send"],
@@ -127,13 +127,16 @@ export default {
       }
 
       if (path === "/api/pm-amm" && request.method === "GET") {
+        const hoursRaw = url.searchParams.get("hoursToExpiry");
+        const daysRaw = url.searchParams.get("daysToExpiry");
+        const hoursToExpiry = hoursRaw !== null ? Number(hoursRaw) : daysRaw !== null ? Number(daysRaw) * 24 : 72;
         return json(
           simulatePmAmmTrade({
-            initialYesProb: Number(url.searchParams.get("initialYesProb") || 0.45),
+            initialYesProb: Number(url.searchParams.get("initialYesProb") ?? url.searchParams.get("yesProb") ?? 0.45),
             buySide: url.searchParams.get("buySide") || "YES",
-            orderUsd: Number(url.searchParams.get("orderUsd") || 2500),
-            liquidityL0: Number(url.searchParams.get("liquidityL0") || 25000),
-            hoursToExpiry: Number(url.searchParams.get("hoursToExpiry") || 72),
+            orderUsd: Number(url.searchParams.get("orderUsd") ?? url.searchParams.get("tradeSizeUsdc") ?? 2500),
+            liquidityL0: Number(url.searchParams.get("liquidityL0") ?? url.searchParams.get("liquidityL") ?? 25000),
+            hoursToExpiry,
             feeBps: Number(url.searchParams.get("feeBps") || 30),
           })
         );
